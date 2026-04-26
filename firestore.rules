@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only backend can read/write rate limit data
+    // Frontend has no direct Firestore access
+    match /rateLimits/{document} {
+      allow read, write: if false;
+    }
+  }
+}

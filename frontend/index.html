@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FairCV - AI Resume Bias Detector</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@500;700;800&display=swap"
+    rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-primary: #0f0f0f;
+      --bg-secondary: #1a1a1a;
+      --bg-card: #1e1e1e;
+      --accent-red: #ff4444;
+      --accent-orange: #ff8c00;
+      --accent-green: #22c55e;
+      --accent-yellow: #f59e0b;
+      --text-primary: #f5f5f5;
+      --text-secondary: #a0a0a0;
+      --border: #2a2a2a;
+      --border-highlight: #3a3a3a;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      font-family: 'Syne', sans-serif;
+      margin-top: 0;
+    }
+
+    .screen {
+      display: none;
+      min-height: 100vh;
+      padding: 2rem;
+      box-sizing: border-box;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .screen.active {
+      display: block;
+      opacity: 1;
+    }
+
+    /* Landing Page */
+    .landing-container {
+      max-width: 800px;
+      margin: 0 auto;
+      text-align: center;
+      padding-top: 10vh;
+    }
+
+    .landing-container h1 {
+      font-size: 3.5rem;
+      margin-bottom: 1rem;
+      line-height: 1.1;
+    }
+
+    .landing-container p.subheading {
+      font-size: 1.2rem;
+      color: var(--text-secondary);
+      margin-bottom: 3rem;
+      line-height: 1.6;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 3rem;
+      background-color: var(--bg-secondary);
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent-green);
+      background-color: var(--bg-card);
+    }
+
+    .dropzone svg {
+      width: 48px;
+      height: 48px;
+      fill: var(--text-secondary);
+      margin-bottom: 1rem;
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .api-key-container {
+      margin-top: 2rem;
+      text-align: left;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .api-key-container label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .info-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      cursor: help;
+      position: relative;
+    }
+
+    .info-icon:hover::after {
+      content: "Your key is never stored. Get one free at aistudio.google.com";
+      position: absolute;
+      bottom: 120%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.5rem;
+      border-radius: 4px;
+      width: 200px;
+      text-align: center;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 1rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: inherit;
+      box-sizing: border-box;
+      font-size: 1rem;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent-yellow);
+    }
+
+    .btn-primary {
+      background: var(--accent-red);
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      font-size: 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      margin-top: 2rem;
+      transition: transform 0.2s, background-color 0.2s;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .btn-primary:hover {
+      background: #ff5555;
+      transform: translateY(-2px);
+    }
+
+    .privacy-note {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 1rem;
+      display: block;
+    }
+
+    .error-msg {
+      color: var(--accent-red);
+      margin-top: 1rem;
+      font-weight: 500;
+      display: none;
+    }
+
+    /* Loading Screen */
+    .loading-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 80vh;
+    }
+
+    .spinner {
+      width: 60px;
+      height: 60px;
+      border: 4px solid var(--bg-secondary);
+      border-top-color: var(--accent-orange);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 2rem;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      font-size: 1.5rem;
+      font-family: 'Syne', sans-serif;
+      min-height: 2rem;
+      text-align: center;
+      transition: opacity 0.3s;
+    }
+
+    /* Results Screen */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .results-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      .results-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .overall-score-card {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .progress-ring {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      margin-bottom: 1rem;
+    }
+
+    .progress-ring svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 10;
+      stroke-linecap: round;
+    }
+
+    .progress-ring .bg {
+      stroke: var(--bg-secondary);
+    }
+
+    .progress-ring .progress {
+      stroke: var(--accent-green);
+      stroke-dasharray: 408;
+      stroke-dashoffset: 408;
+      transition: stroke-dashoffset 1.5s ease-out, stroke 0.5s;
+    }
+
+    .score-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.5rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+    }
+
+    .overall-label {
+      font-size: 1.5rem;
+      font-family: 'Syne', sans-serif;
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+
+    .overall-desc {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .bias-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .bias-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bias-card {
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      padding: 1rem;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .bias-card.show {
+      animation: staggerIn 0.5s ease forwards;
+    }
+
+    @keyframes staggerIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .bias-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .bias-card-title {
+      font-weight: 700;
+      font-family: 'Syne', sans-serif;
+    }
+
+    .bias-card-score {
+      font-weight: bold;
+    }
+
+    .mini-progress {
+      height: 6px;
+      background: var(--bg-card);
+      border-radius: 3px;
+      margin-bottom: 0.8rem;
+      overflow: hidden;
+    }
+
+    .mini-progress-bar {
+      height: 100%;
+      width: 0%;
+      transition: width 1.5s ease-out;
+    }
+
+    .bias-card-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Colors */
+    .color-high {
+      color: var(--accent-red);
+    }
+
+    .bg-high {
+      background-color: var(--accent-red);
+    }
+
+    .stroke-high {
+      stroke: var(--accent-red);
+    }
+
+    .color-moderate {
+      color: var(--accent-orange);
+    }
+
+    .bg-moderate {
+      background-color: var(--accent-orange);
+    }
+
+    .stroke-moderate {
+      stroke: var(--accent-orange);
+    }
+
+    .color-safe {
+      color: var(--accent-green);
+    }
+
+    .bg-safe {
+      background-color: var(--accent-green);
+    }
+
+    .stroke-safe {
+      stroke: var(--accent-green);
+    }
+
+    /* Resume Viewer */
+    .resume-viewer-container {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .resume-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.85rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .resume-content {
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 1.5rem;
+      height: calc(100vh - 12rem);
+      overflow-y: auto;
+      white-space: pre-wrap;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      border: 1px solid var(--border);
+    }
+
+    .highlight {
+      position: relative;
+      cursor: help;
+      display: inline;
+      animation: pulse 1.5s ease-out;
+      border-bottom-width: 2px;
+      border-bottom-style: solid;
+    }
+
+    .highlight.high {
+      border-bottom-color: var(--accent-red);
+      background: rgba(255, 68, 68, 0.1);
+    }
+
+    .highlight.moderate {
+      border-bottom-color: var(--accent-orange);
+      background: rgba(255, 140, 0, 0.1);
+    }
+
+    .highlight.safe {
+      border-bottom-color: var(--accent-green);
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    .highlight .tooltip {
+      visibility: hidden;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      text-align: left;
+      border-radius: 6px;
+      padding: 0.8rem;
+      position: absolute;
+      z-index: 10;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 300px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .highlight .tooltip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: var(--border) transparent transparent transparent;
+    }
+
+    .highlight:hover .tooltip {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    @keyframes pulse {
+      0% {
+        background-color: transparent;
+      }
+
+      50% {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+
+      100% {
+        background-color: inherit;
+      }
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-highlight);
+      padding: 0.8rem 1.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-secondary);
+      border-color: var(--text-secondary);
+    }
+
+    /* Rewrite screen */
+    .rewrite-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .rewrite-container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .rewrite-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+      background: var(--bg-secondary);
+      padding: 1.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 768px) {
+      .rewrite-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rewrite-box {
+      background: var(--bg-card);
+      padding: 1rem;
+      border-radius: 6px;
+      position: relative;
+    }
+
+    .rewrite-box h4 {
+      margin-bottom: 1rem;
+      color: var(--text-secondary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 4px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--text-primary);
+    }
+
+    .copy-btn.copied {
+      background: var(--accent-green);
+      color: white;
+      border-color: var(--accent-green);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Screen 1: Landing -->
+  <div id="screen-landing" class="screen active">
+    <div class="landing-container">
+      <h1>Does your resume have a bias problem?</h1>
+      <p class="subheading">Find out how AI hiring tools judge your resume — based on your name, college, caste signals,
+        and more. Built for Indian job seekers.</p>
+
+      <div class="dropzone" id="dropzone">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+        </svg>
+        <div id="dropzone-text">Drop your resume here or click to upload</div>
+        <div id="dropzone-filename"
+          style="margin-top: 10px; font-weight: bold; color: var(--accent-green); display: none;"></div>
+        <input type="file" id="file-input" accept=".pdf">
+      </div>
+
+
+      <div id="landing-error" class="error-msg"></div>
+
+      <button id="analyze-btn" class="btn-primary">Analyze My Resume</button>
+      <span class="privacy-note">Your resume is never stored or shared. All analysis happens locally.</span>
+    </div>
+  </div>
+
+  <!-- Screen 2: Loading -->
+  <div id="screen-loading" class="screen">
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">Scanning for name-based signals...</div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Results -->
+  <div id="screen-results" class="screen">
+    <div class="results-header">
+      <h2>Analysis Results</h2>
+      <div>
+        <button id="see-rewrite-btn" class="btn-primary"
+          style="margin-top: 0; margin-right: 1rem; width: auto; font-size: 1rem; padding: 0.8rem 1.5rem;">See Rewrite
+          Suggestions</button>
+        <button id="download-report-btn" class="btn-secondary">Download PDF Report</button>
+      </div>
+    </div>
+    <div class="results-container">
+
+      <!-- Left Column -->
+      <div class="left-col">
+        <div class="card overall-score-card">
+          <div class="progress-ring">
+            <svg viewBox="0 0 150 150">
+              <circle class="bg" cx="75" cy="75" r="65"></circle>
+              <circle class="progress" id="score-ring-progress" cx="75" cy="75" r="65"></circle>
+            </svg>
+            <div class="score-text" id="overall-score-text">0</div>
+          </div>
+          <div class="overall-label" id="overall-label">Calculating...</div>
+          <div class="overall-desc" id="overall-desc"></div>
+        </div>
+
+        <div class="bias-grid" id="bias-grid">
+          <!-- Cards injected via JS -->
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div class="resume-viewer-container">
+        <div class="resume-header">
+          <h3 style="margin: 0;">Extracted Resume</h3>
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-dot bg-high"></div> High Risk
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot bg-moderate"></div> Moderate
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot bg-safe"></div> Safe
+            </div>
+          </div>
+        </div>
+        <div class="resume-content" id="resume-content">
+          <!-- Resume text with highlights injected here -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Screen 4: Rewrite -->
+  <div id="screen-rewrite" class="screen">
+    <div class="rewrite-container">
+      <div class="rewrite-header">
+        <h2>Rewrite Suggestions</h2>
+        <div>
+          <button id="back-to-results-btn" class="btn-secondary" style="margin-right: 1rem;">Back to Results</button>
+          <button class="btn-primary" style="margin-top: 0; width: auto; padding: 0.8rem 1.5rem;"
+            onclick="window.print()">Download Tips</button>
+        </div>
+      </div>
+      <div id="rewrite-rows-container">
+        <!-- Rows injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let uploadedFile = null;
+    let extractedText = "";
+    let analysisResult = null;
+    let rawPdfFilename = "resume.pdf";
+
+    // DOM Elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const dropzoneText = document.getElementById('dropzone-text');
+    const dropzoneFilename = document.getElementById('dropzone-filename');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const landingError = document.getElementById('landing-error');
+
+    // Screens
+    const screens = {
+      landing: document.getElementById('screen-landing'),
+      loading: document.getElementById('screen-loading'),
+      results: document.getElementById('screen-results'),
+      rewrite: document.getElementById('screen-rewrite'),
+    };
+
+    function showScreen(screenName) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[screenName].classList.add('active');
+    }
+
+    // Drag and Drop handlers
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    dropzone.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    function handleFile(file) {
+      if (file.type !== 'application/pdf') {
+        showError("Please upload a valid PDF file.");
+        return;
+      }
+
+      landingError.style.display = 'none';
+      dropzoneText.style.display = 'none';
+      dropzoneFilename.style.display = 'block';
+      dropzoneFilename.textContent = file.name;
+      rawPdfFilename = file.name;
+
+      uploadedFile = file;
+    }
+
+    function showError(msg) {
+      landingError.textContent = msg;
+      landingError.style.display = 'block';
+    }
+
+    // Loading Text Animation
+    const loadingTexts = [
+      "Scanning for name-based signals...",
+      "Checking college tier patterns...",
+      "Analyzing gender cues...",
+      "Generating your bias report..."
+    ];
+    let loadingInterval;
+
+    function startLoadingAnimation() {
+      const loadingEl = document.getElementById('loading-text');
+      let i = 0;
+      loadingEl.textContent = loadingTexts[0];
+      loadingInterval = setInterval(() => {
+        loadingEl.style.opacity = 0;
+        setTimeout(() => {
+          i = (i + 1) % loadingTexts.length;
+          loadingEl.textContent = loadingTexts[i];
+          loadingEl.style.opacity = 1;
+        }, 300);
+      }, 1500);
+    }
+
+    function stopLoadingAnimation() {
+      clearInterval(loadingInterval);
+    }
+
+    // Analyze Button
+    analyzeBtn.addEventListener('click', async () => {
+      if (!uploadedFile) {
+        showError("Please upload a PDF resume first.");
+        return;
+      }
+
+      showScreen('loading');
+      startLoadingAnimation();
+
+      try {
+        const result = await analyzeResume(uploadedFile);
+        analysisResult = result.analysis;
+        extractedText = result.resumeText; // Save for highlighting
+        renderResults(result.analysis);
+        stopLoadingAnimation();
+        showScreen('results');
+      } catch (err) {
+        stopLoadingAnimation();
+        showScreen('landing');
+        showError(err.message || "API Error");
+      }
+    });
+
+    async function analyzeResume(pdfFile) {
+      const formData = new FormData();
+      formData.append("resume", pdfFile);
+
+      const response = await fetch("/api/analyzeResume", {
+        method: "POST",
+        body: formData
+      });
+
+      if (response.status === 429) {
+        const error = await response.json();
+        throw new Error(error.error); // show rate limit message to user
+      }
+
+      if (!response.ok) {
+        let errorMessage = "Server Error";
+        try {
+          const error = await response.json();
+          errorMessage = error.error || "Unknown API error";
+        } catch (e) {
+          errorMessage = await response.text(); // Fallback if backend returned plain text (e.g. timeout)
+        }
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      return { analysis: data.analysis, resumeText: data.resumeText };
+    }
+
+    function getRiskColorClass(level) {
+      if (level === 'high') return 'color-high';
+      if (level === 'moderate') return 'color-moderate';
+      return 'color-safe';
+    }
+
+    function getRiskBgClass(level) {
+      if (level === 'high') return 'bg-high';
+      if (level === 'moderate') return 'bg-moderate';
+      return 'bg-safe';
+    }
+
+    function getRiskStrokeClass(level) {
+      if (level === 'high') return 'stroke-high';
+      if (level === 'moderate') return 'stroke-moderate';
+      return 'stroke-safe';
+    }
+
+    function getOverallRiskLevel(score) {
+      if (score > 60) return 'high';
+      if (score >= 40) return 'moderate';
+      return 'safe';
+    }
+
+    function renderResults(data) {
+      // Overall Score
+      const scoreText = document.getElementById('overall-score-text');
+      const scoreRing = document.getElementById('score-ring-progress');
+      const overallLabel = document.getElementById('overall-label');
+      const overallDesc = document.getElementById('overall-desc');
+
+      const targetScore = data.overall_score;
+      const riskLvl = getOverallRiskLevel(targetScore);
+
+      // Animate score text
+      let currentScore = 0;
+      const scoreInterval = setInterval(() => {
+        if (currentScore >= targetScore) {
+          clearInterval(scoreInterval);
+          scoreText.textContent = targetScore;
+        } else {
+          currentScore++;
+          scoreText.textContent = currentScore;
+        }
+      }, 1500 / (targetScore || 1));
+
+      // Animate SVG ring
+      const circumference = 2 * Math.PI * 65; // 408.4
+      const offset = circumference - (targetScore / 100) * circumference;
+      setTimeout(() => {
+        scoreRing.style.strokeDashoffset = offset;
+        scoreRing.className.baseVal = `progress ${getRiskStrokeClass(riskLvl)}`;
+      }, 100);
+
+      overallLabel.textContent = data.overall_label;
+      overallLabel.className = `overall-label ${getRiskColorClass(riskLvl)}`;
+      overallDesc.textContent = data.overall_description;
+
+      // Category Cards
+      const biasGrid = document.getElementById('bias-grid');
+      biasGrid.innerHTML = '';
+
+      const categories = [
+        { key: 'name_bias', title: 'Name Bias' },
+        { key: 'college_bias', title: 'College Bias' },
+        { key: 'gender_signals', title: 'Gender Signals' },
+        { key: 'experience_gaps', title: 'Experience Gaps' }
+      ];
+
+      categories.forEach((cat, index) => {
+        const item = data.categories[cat.key];
+        if (!item) return;
+
+        const card = document.createElement('div');
+        card.className = 'bias-card';
+        card.style.animationDelay = `${index * 0.2}s`;
+
+        card.innerHTML = `
+          <div class="bias-card-header">
+            <div class="bias-card-title">${cat.title}</div>
+            <div class="bias-card-score ${getRiskColorClass(item.risk_level)}">${item.score}%</div>
+          </div>
+          <div class="mini-progress">
+            <div class="mini-progress-bar ${getRiskBgClass(item.risk_level)}" style="width: 0%"></div>
+          </div>
+          <div class="bias-card-desc">${item.explanation}</div>
+        `;
+        biasGrid.appendChild(card);
+
+        // Trigger reflow for animation
+        void card.offsetWidth;
+        card.classList.add('show');
+
+        setTimeout(() => {
+          card.querySelector('.mini-progress-bar').style.width = `${item.score}%`;
+        }, 500 + (index * 200));
+      });
+
+      // Highlight Resume Text
+      let highlightedText = escapeHTML(extractedText);
+      let itemsToHighlight = [];
+
+      Object.values(data.categories).forEach(cat => {
+        if (cat.flagged_text && cat.flagged_text.trim() !== "") {
+          itemsToHighlight.push({
+            text: cat.flagged_text,
+            level: cat.risk_level,
+            suggestion: cat.suggestion
+          });
+        }
+      });
+
+      // Sort by length descending to avoid replacing parts of already replaced strings
+      itemsToHighlight.sort((a, b) => b.text.length - a.text.length);
+
+      itemsToHighlight.forEach(item => {
+        const escapedFind = escapeHTML(item.text);
+        if (escapedFind.trim() !== "") {
+          const replacement = `<span class="highlight ${item.level}">${escapedFind}<span class="tooltip">${escapeHTML(item.suggestion)}</span></span>`;
+          highlightedText = highlightedText.split(escapedFind).join(replacement);
+        }
+      });
+
+      document.getElementById('resume-content').innerHTML = highlightedText;
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g,
+        tag => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          "'": '&#39;',
+          '"': '&quot;'
+        }[tag] || tag)
+      );
+    }
+
+    // Rewrite Screen Logic
+    document.getElementById('see-rewrite-btn').addEventListener('click', () => {
+      renderRewritePage(analysisResult);
+      showScreen('rewrite');
+    });
+
+    document.getElementById('back-to-results-btn').addEventListener('click', () => {
+      showScreen('results');
+    });
+
+    function renderRewritePage(data) {
+      const container = document.getElementById('rewrite-rows-container');
+      container.innerHTML = '';
+
+      Object.values(data.categories).forEach(cat => {
+        if (cat.risk_level === 'safe' || !cat.flagged_text) return;
+
+        const row = document.createElement('div');
+        row.className = 'rewrite-row';
+        row.innerHTML = `
+          <div class="rewrite-box">
+            <h4>Original Text</h4>
+            <p>${escapeHTML(cat.flagged_text)}</p>
+          </div>
+          <div class="rewrite-box">
+            <h4>Suggested Rewrite</h4>
+            <p>${escapeHTML(cat.suggestion)}</p>
+            <button class="copy-btn" onclick="copyText(this, '${escapeHTML(cat.suggestion).replace(/'/g, "\\'")}')">Copy</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      if (container.innerHTML === '') {
+        container.innerHTML = '<p style="text-align:center; color: var(--text-secondary);">No high or moderate risk areas flagged for rewriting!</p>';
+      }
+    }
+
+    window.copyText = function (btn, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const originalText = btn.textContent;
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    };
+
+    document.getElementById('download-report-btn').addEventListener('click', () => {
+      window.print();
+    });
+
+  </script>
+</body>
+
+</html>
